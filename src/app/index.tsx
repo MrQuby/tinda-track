@@ -1,98 +1,105 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, useFocusEffect } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useCallback, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Button, colors, Field } from '@/components/ui';
+import { formatStock, listProducts, type Product } from '@/db/products';
+import { formatPesos } from '@/money';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+export default function ProductsScreen() {
+  const db = useSQLiteContext();
+  const { bottom } = useSafeAreaInsets();
+  const [search, setSearch] = useState('');
+  const [products, setProducts] = useState<Product[]>([]);
+
+  // Runs again on return from a form, so the list shows what was just saved.
+  useFocusEffect(useCallback(() => setProducts(listProducts(db, search)), [db, search]));
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+    <View style={styles.screen}>
+      <View style={styles.search}>
+        <Field
+          label="Search"
+          placeholder="Name or barcode"
+          value={search}
+          onChangeText={setSearch}
+          autoCorrect={false}
+        />
+      </View>
+      <FlatList
+        data={products}
+        keyExtractor={(product) => String(product.id)}
+        keyboardShouldPersistTaps="handled"
+        renderItem={({ item }) => <ProductRow product={item} />}
+        ListEmptyComponent={
+          <Text style={styles.empty}>
+            {search.trim()
+              ? 'No products match your search.'
+              : 'No products yet. Add your first one below.'}
+          </Text>
+        }
+      />
+      <View style={[styles.footer, { paddingBottom: bottom + 12 }]}>
+        <Button title="Add product" onPress={() => router.push('/product/new')} />
+      </View>
+    </View>
   );
 }
 
-export default function HomeScreen() {
+function ProductRow({ product }: { product: Product }) {
+  const { id, name, stock } = product;
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    <View style={styles.row}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="Edits this product"
+        onPress={() => router.push(`/product/${id}`)}
+        style={styles.details}>
+        <Text style={styles.name}>{name}</Text>
+        <Text style={styles.meta}>{formatPesos(product.piece_price_centavos)} per piece</Text>
+        <Text style={styles.meta}>{formatStock(stock, product.pieces_per_pack)}</Text>
+        {stock <= product.low_stock_pieces && (
+          <Text style={styles.low}>{stock <= 0 ? 'Out of stock' : 'Low stock'}</Text>
+        )}
+      </Pressable>
+      <Button
+        secondary
+        title="Stock"
+        label={`Update stock of ${name}`}
+        onPress={() => router.push(`/stock/${id}`)}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
+  screen: { flex: 1, backgroundColor: colors.background },
+  search: { padding: 16 },
+  row: {
     flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
     alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderColor: colors.divider,
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+  details: { flex: 1, gap: 2 },
+  name: { fontSize: 17, fontWeight: '600', color: colors.text },
+  meta: { fontSize: 15, color: colors.muted },
+  low: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 4,
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.warningText,
+    backgroundColor: colors.warningBackground,
   },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  empty: { padding: 32, fontSize: 16, textAlign: 'center', color: colors.muted },
+  footer: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1, borderColor: colors.divider },
 });
