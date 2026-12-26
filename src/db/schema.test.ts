@@ -59,6 +59,7 @@ const kopiko = {
   piece_price_centavos: 1000,
   pieces_per_pack: 12,
   low_stock_pieces: 5,
+  photo: null,
 };
 
 let db: SQLiteDatabase;
@@ -71,6 +72,15 @@ beforeEach(() => {
 test('migrating again keeps the data', () => {
   migrate(db);
   assert.equal(listProducts(db, '').length, 1);
+});
+
+test('an app from before photos keeps its products and can add photos', () => {
+  db.execSync('ALTER TABLE products DROP COLUMN photo; PRAGMA user_version = 1;');
+  migrate(db);
+  assert.equal(getProduct(db, 1)?.name, 'Kopiko');
+  assert.equal(getProduct(db, 1)?.photo, null);
+  saveProduct(db, 1, { ...kopiko, photo: 'product-1.jpg' });
+  assert.equal(getProduct(db, 1)?.photo, 'product-1.jpg');
 });
 
 test('restocks add up and a corrected count replaces the total', () => {

@@ -67,4 +67,7 @@ export function migrate(db: SQLiteDatabase) {
   if (version === 0) {
     db.execSync(`BEGIN; ${VERSION_1} PRAGMA user_version = 1; COMMIT;`);
   }
+  if (!version || version < 2) {
+    db.execSync('BEGIN; ALTER TABLE products ADD COLUMN photo TEXT; PRAGMA user_version = 2; COMMIT;');
+  }
 }

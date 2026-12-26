@@ -7,6 +7,8 @@ export type ProductInput = {
   piece_price_centavos: number;
   pieces_per_pack: number;
   low_stock_pieces: number;
+  /** A file name, see photos.ts. */
+  photo: string | null;
 };
 
 export type Product = ProductInput & { id: number; stock: number };
@@ -51,18 +53,20 @@ export function saveProduct(db: SQLiteDatabase, id: number | null, input: Produc
     input.piece_price_centavos,
     input.pieces_per_pack,
     input.low_stock_pieces,
+    input.photo,
   ];
   if (id === null) {
     db.runSync(
       `INSERT INTO products
-         (name, barcode, pack_cost_centavos, piece_price_centavos, pieces_per_pack, low_stock_pieces)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+         (name, barcode, pack_cost_centavos, piece_price_centavos, pieces_per_pack, low_stock_pieces,
+          photo)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       values
     );
   } else {
     db.runSync(
       `UPDATE products SET name = ?, barcode = ?, pack_cost_centavos = ?,
-         piece_price_centavos = ?, pieces_per_pack = ?, low_stock_pieces = ?
+         piece_price_centavos = ?, pieces_per_pack = ?, low_stock_pieces = ?, photo = ?
        WHERE id = ?`,
       [...values, id]
     );

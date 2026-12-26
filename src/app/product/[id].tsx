@@ -1,10 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { Button, Field, FormScreen, Text } from '@/components/ui';
+import { Button, colors, Field, FormScreen, Sachet, Text } from '@/components/ui';
 import { getProduct, isBarcodeTaken, saveProduct } from '@/db/products';
 import { centavosToText, parseCount, parsePesos } from '@/money';
+import { deletePhoto, keepPhoto, photoUri, pickPhoto } from '@/photos';
 
 const PESO_ERROR = 'Enter an amount in pesos, like 12.50.';
 
@@ -14,6 +16,8 @@ export default function ProductScreen() {
   const db = useSQLiteContext();
   const [product] = useState(() => (id === null ? null : getProduct(db, id)));
 
+  const oldPhoto = product?.photo ?? null;
+  const [photo, setPhoto] = useState(() => photoUri(oldPhoto));
   const [name, setName] = useState(product?.name ?? '');
   const [barcode, setBarcode] = useState(product?.barcode ?? params.barcode ?? '');
   const [cost, setCost] = useState(product ? centavosToText(product.pack_cost_centavos) : '');
@@ -28,6 +32,16 @@ export default function ProductScreen() {
         <Text>This product was not found.</Text>
       </FormScreen>
     );
+  }
+
+  async function choosePhoto(from: 'camera' | 'library') {
+    try {
+      const picked = await pickPhoto(from);
+      if (picked) setPhoto(picked);
+      setErrors((current) => ({ ...current, photo: undefined }));
+    } catch (error) {
+      setErrors((current) => ({ ...current, photo: (error as Error).message }));
+    }
   }
 
   function save() {
@@ -55,6 +69,15 @@ export default function ProductScreen() {
     ) {
       return;
     }
+    let photoName = oldPhoto;
+    if (photo !== photoUri(oldPhoto)) {
+      try {
+        photoName = photo && keepPhoto(photo);
+      } catch {
+        setErrors({ photo: 'The photo could not be saved. Free some space or remove the photo.' });
+        return;
+      }
+    }
     saveProduct(db, id, {
       name: name.trim(),
       barcode: code,
@@ -62,12 +85,27 @@ export default function ProductScreen() {
       piece_price_centavos: piecePrice,
       pieces_per_pack: piecesPerPack,
       low_stock_pieces: lowStock,
+      photo: photoName,
     });
+    if (oldPhoto && oldPhoto !== photoName) deletePhoto(oldPhoto);
     router.back();
   }
 
   return (
     <FormScreen title={product ? 'Edit product' : 'Add product'}>
+      <View style={styles.photo}>
+        <Sachet id={id ?? 0} name={name} size={112} photo={photo} />
+        <View style={styles.photoButtons}>
+          <Button outline title="Take photo" onPress={() => choosePhoto('camera')} />
+          <Button outline title="Choose photo" onPress={() => choosePhoto('library')} />
+          {photo && <Button outline title="Remove photo" onPress={() => setPhoto(null)} />}
+        </View>
+      </View>
+      {errors.photo && (
+        <Text accessibilityLiveRegion="polite" size={14} color={colors.red}>
+          {errors.photo}
+        </Text>
+      )}
       <Field label="Name" value={name} onChangeText={setName} error={errors.name} />
       <Field
         label="Barcode (optional)"
@@ -109,3 +147,8 @@ export default function ProductScreen() {
     </FormScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  photo: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  photoButtons: { flex: 1, gap: 8 },
+});

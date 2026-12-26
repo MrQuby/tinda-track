@@ -8,6 +8,7 @@ import { Button, colors, Header, Sachet, SearchBar, Text } from '@/components/ui
 import { listProducts, type Product } from '@/db/products';
 import { cartTotal, type CartLine } from '@/db/sales';
 import { formatPesos } from '@/money';
+import { photoUri } from '@/photos';
 
 export default function SellScreen() {
   const db = useSQLiteContext();
@@ -82,7 +83,12 @@ function Tile({ product, count, onPress }: { product: Product; count?: number; o
       style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>
       <View style={styles.wire} />
       <View style={styles.clip} />
-      <Sachet id={product.id} name={product.name} size={72} />
+      <Sachet
+        id={product.id}
+        name={product.name}
+        size={72}
+        photo={photoUri(product.photo)}
+      />
       <Text size={14} color={colors.white} numberOfLines={2} style={styles.center}>
         {product.name}
       </Text>
