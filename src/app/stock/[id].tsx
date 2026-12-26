@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
-import { Button, colors, Field, FormScreen } from '@/components/ui';
+import { Button, colors, Field, FormScreen, Text } from '@/components/ui';
 import { correctCount, formatStock, getProduct, restock } from '@/db/products';
 import { parseCount } from '@/money';
 
@@ -19,7 +19,7 @@ export default function StockScreen() {
 
   if (!product) {
     return (
-      <FormScreen>
+      <FormScreen title="Stock">
         <Text>This product was not found.</Text>
       </FormScreen>
     );
@@ -48,16 +48,13 @@ export default function StockScreen() {
   }
 
   return (
-    <FormScreen>
-      <View>
-        <Text style={styles.name}>{name}</Text>
-        <Text style={styles.meta}>
-          In stock: {formatStock(stock, perPack)}
-          {perPack > 1 && stock >= perPack ? ` (${stock} pcs)` : ''}
-        </Text>
-      </View>
+    <FormScreen title={name}>
+      <Text weight="medium" size={18}>
+        In stock: {formatStock(stock, perPack)}
+        {perPack > 1 && stock >= perPack ? ` (${stock} pcs)` : ''}
+      </Text>
 
-      <Text accessibilityRole="header" style={styles.heading}>
+      <Text accessibilityRole="header" weight="bold" size={18}>
         Restock
       </Text>
       {perPack > 1 && (
@@ -77,10 +74,10 @@ export default function StockScreen() {
       />
       <Button title="Add stock" onPress={addStock} />
 
-      <Text accessibilityRole="header" style={[styles.heading, styles.section]}>
+      <Text accessibilityRole="header" weight="bold" size={18} style={styles.section}>
         Correct count
       </Text>
-      <Text style={styles.meta}>
+      <Text color={colors.muted}>
         Use this if the stock shown is wrong. Count what you have and enter the total.
       </Text>
       <Field
@@ -90,14 +87,11 @@ export default function StockScreen() {
         error={countError}
         keyboardType="number-pad"
       />
-      <Button secondary title="Save count" onPress={saveCount} />
+      <Button outline title="Save count" onPress={saveCount} />
     </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  name: { fontSize: 20, fontWeight: '700', color: colors.text },
-  meta: { fontSize: 15, color: colors.muted },
-  heading: { fontSize: 17, fontWeight: '700', color: colors.text },
   section: { marginTop: 8, paddingTop: 24, borderTopWidth: 1, borderColor: colors.divider },
 });

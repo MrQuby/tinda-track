@@ -12,7 +12,7 @@ export type ProductInput = {
 export type Product = ProductInput & { id: number; stock: number };
 
 // shortcut: synchronous queries block the screen while they run, switch to the async API if lists feel slow.
-const SELECT_PRODUCT = `
+export const SELECT_PRODUCT = `
   SELECT p.*, (SELECT COALESCE(SUM(pieces), 0) FROM stock_movements WHERE product_id = p.id) AS stock
   FROM products p`;
 
@@ -28,6 +28,10 @@ export function listProducts(db: SQLiteDatabase, search: string) {
 
 export function getProduct(db: SQLiteDatabase, id: number) {
   return db.getFirstSync<Product>(`${SELECT_PRODUCT} WHERE p.id = ?`, [id]);
+}
+
+export function getProductByBarcode(db: SQLiteDatabase, barcode: string) {
+  return db.getFirstSync<Product>(`${SELECT_PRODUCT} WHERE p.barcode = ?`, [barcode]);
 }
 
 export function isBarcodeTaken(db: SQLiteDatabase, barcode: string, exceptId: number | null) {
