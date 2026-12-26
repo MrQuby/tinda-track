@@ -14,6 +14,10 @@ export function centavosToText(centavos: number) {
   return (centavos / 100).toFixed(2);
 }
 
+/** Formats for display: 128400 becomes "₱1,284" and 1250 becomes "₱12.50". */
 export function formatPesos(centavos: number) {
-  return `₱${centavosToText(centavos)}`;
+  const pesos = centavosToText(Math.abs(centavos))
+    .replace(/\.00$/, '')
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${centavos < 0 ? '−' : ''}₱${pesos}`;
 }

@@ -1,6 +1,6 @@
 # TindaTrack
 
-An offline-first inventory, sales and credit (utang) app for sari-sari stores. Capstone project.
+An offline-first inventory, sales and credit (utang) app for sari-sari stores. A personal project to showcase for small tindahan.
 
 Built with Expo (React Native), TypeScript and SQLite. All data stays on the phone.
 
@@ -8,12 +8,13 @@ Built with Expo (React Native), TypeScript and SQLite. All data stays on the pho
 
 | Step | What | Status |
 | --- | --- | --- |
-| 1 | Products and inventory: add, edit, search, restock by pack or piece | Done |
-| 2 | Sales with tingi | Tables only |
-| 3 | Utang | Tables only |
-| 4 | Reports | Not started |
-| 5 | Restock forecast | Not started |
-| 6 | Backup and cloud sync | Not started |
+| 1 | Products: add, edit, search, restock by pack or piece | Done |
+| 2 | Sell by the piece (tingi), with change | Done |
+| 3 | Price check: scan a barcode to see price and stock | Done |
+| 4 | Utang: customers, due dates, credit limits, payments | Done |
+| 5 | Reports: today, last 7 days, best sellers | Done |
+| 6 | Restock list from recent sales and a budget | Done |
+| 7 | Backup and cloud sync | Not started |
 
 **There is no backup yet.** Uninstalling the app or losing the phone loses the data. Use sample data only, never real customer records.
 

@@ -1,22 +1,21 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Text } from 'react-native';
 
-import { Button, Field, FormScreen } from '@/components/ui';
+import { Button, Field, FormScreen, Text } from '@/components/ui';
 import { getProduct, isBarcodeTaken, saveProduct } from '@/db/products';
 import { centavosToText, parseCount, parsePesos } from '@/money';
 
 const PESO_ERROR = 'Enter an amount in pesos, like 12.50.';
 
 export default function ProductScreen() {
-  const params = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id: string; barcode?: string }>();
   const id = params.id === 'new' ? null : Number(params.id);
   const db = useSQLiteContext();
   const [product] = useState(() => (id === null ? null : getProduct(db, id)));
 
   const [name, setName] = useState(product?.name ?? '');
-  const [barcode, setBarcode] = useState(product?.barcode ?? '');
+  const [barcode, setBarcode] = useState(product?.barcode ?? params.barcode ?? '');
   const [cost, setCost] = useState(product ? centavosToText(product.pack_cost_centavos) : '');
   const [price, setPrice] = useState(product ? centavosToText(product.piece_price_centavos) : '');
   const [perPack, setPerPack] = useState(String(product?.pieces_per_pack ?? 1));
@@ -25,7 +24,7 @@ export default function ProductScreen() {
 
   if (id !== null && !product) {
     return (
-      <FormScreen>
+      <FormScreen title="Product">
         <Text>This product was not found.</Text>
       </FormScreen>
     );
@@ -68,8 +67,7 @@ export default function ProductScreen() {
   }
 
   return (
-    <FormScreen>
-      <Stack.Screen options={{ title: product ? 'Edit product' : 'Add product' }} />
+    <FormScreen title={product ? 'Edit product' : 'Add product'}>
       <Field label="Name" value={name} onChangeText={setName} error={errors.name} />
       <Field
         label="Barcode (optional)"
