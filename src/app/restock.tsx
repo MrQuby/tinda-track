@@ -6,6 +6,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { Button, colors, Field, FormScreen, HeaderAmount, Sachet, Text } from '@/components/ui';
 import { fitBudget, planRestock, restockAll, type RestockItem } from '@/db/restock';
 import { formatPesos, parsePesos } from '@/money';
+import { photoUri } from '@/photos';
 
 function reason({ product, daysLeft }: RestockItem) {
   if (product.stock <= 0) return 'Out of stock';
@@ -60,7 +61,12 @@ export default function RestockScreen() {
         const { product, packs, wanted } = item;
         return (
           <View key={product.id} style={styles.item}>
-            <Sachet id={product.id} name={product.name} size={44} />
+            <Sachet
+              id={product.id}
+              name={product.name}
+              size={44}
+              photo={photoUri(product.photo)}
+            />
             <View style={styles.fill}>
               <Text weight="bold" size={17}>
                 {product.name}

@@ -37,9 +37,17 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "TindaTrack uses the camera to scan product barcodes.",
+          "cameraPermission": "TindaTrack uses the camera to scan product barcodes and take product photos.",
           "microphonePermission": false,
           "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "TindaTrack uses the photos you choose as product photos.",
+          "cameraPermission": "TindaTrack uses the camera to scan product barcodes and take product photos.",
+          "microphonePermission": false
         }
       ]
     ],

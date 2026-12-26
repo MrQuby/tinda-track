@@ -7,6 +7,7 @@ import { Button, colors, Header, Sachet, SearchBar, Text } from '@/components/ui
 import { formatStock, listProducts, type Product } from '@/db/products';
 import { planRestock } from '@/db/restock';
 import { formatPesos } from '@/money';
+import { photoUri } from '@/photos';
 
 export default function ProductsScreen() {
   const db = useSQLiteContext();
@@ -64,7 +65,7 @@ function ProductRow({ product }: { product: Product }) {
         accessibilityHint="Edits this product"
         onPress={() => router.push(`/product/${id}`)}
         style={styles.details}>
-        <Sachet id={id} name={name} size={40} />
+        <Sachet id={id} name={name} size={40} photo={photoUri(product.photo)} />
         <View style={styles.fill}>
           <Text weight="bold" size={17}>
             {name}

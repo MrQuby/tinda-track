@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useRef, type ReactNode } from 'react';
@@ -220,8 +221,10 @@ export function Choices<T>({ options, value, onChange }: {
 
 const packColors = ['#8A3B1E', '#2559A8', '#B3431C', '#1B7040', '#B3203A', '#6B3FA0'];
 
-/** A sachet-shaped stand-in for a product photo. */
-export function Sachet({ id, name, size }: { id: number; name: string; size: number }) {
+type SachetProps = { id: number; name: string; size: number; photo: string | null };
+
+/** A product photo, or a sachet with the product's first two letters if there is none. */
+export function Sachet({ id, name, size, photo }: SachetProps) {
   return (
     <View
       accessible={false}
@@ -234,6 +237,7 @@ export function Sachet({ id, name, size }: { id: number; name: string; size: num
         {name.slice(0, 2)}
       </Text>
       <View style={styles.seal} />
+      {photo && <Image source={photo} contentFit="cover" style={StyleSheet.absoluteFill} />}
     </View>
   );
 }
@@ -293,6 +297,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   choiceSelected: { backgroundColor: colors.teal },
-  sachet: { borderRadius: 4, alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6 },
+  sachet: {
+    borderRadius: 4,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+    overflow: 'hidden',
+  },
   seal: { width: '100%', height: 2, backgroundColor: '#FFFFFF80' },
 });

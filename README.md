@@ -8,7 +8,7 @@ Built with Expo (React Native), TypeScript and SQLite. All data stays on the pho
 
 | Step | What | Status |
 | --- | --- | --- |
-| 1 | Products: add, edit, search, restock by pack or piece | Done |
+| 1 | Products: add, edit, search, photos, restock by pack or piece | Done |
 | 2 | Sell by the piece (tingi), with change | Done |
 | 3 | Price check: scan a barcode to see price and stock | Done |
 | 4 | Utang: customers, due dates, credit limits, payments | Done |
@@ -45,7 +45,7 @@ The tables are in `src/db/schema.ts`.
 
 | Table | Holds |
 | --- | --- |
-| `products` | Name, barcode, cost per pack, price per piece, pieces per pack, low-stock level |
+| `products` | Name, barcode, cost per pack, price per piece, pieces per pack, low-stock level, photo file name |
 | `stock_movements` | Every restock, sale and count correction, in pieces |
 | `customers` | Name, contact, credit limit |
 | `sales`, `sale_items` | Each sale, and what was sold at what price and cost |
@@ -54,5 +54,6 @@ The tables are in `src/db/schema.ts`.
 - Money is stored in centavos, so there are no decimal rounding errors.
 - Stock is always in pieces. A pack of 12 adds 12.
 - Stock and utang balances are added up from their history, never typed over.
+- Product photos are shrunk to 480 pixels wide and kept as files in the app's own folder.
 
-To change the tables after people have data, add a version 2 step in `migrate`. Don't edit version 1.
+To change the tables after people have data, add a version 3 step in `migrate`. Don't edit the earlier versions.
