@@ -39,6 +39,7 @@ export default function CustomerScreen() {
         title={name}
         right={
           <Button
+            look="dark"
             title="Edit"
             label={`Edit ${name}`}
             onPress={() => router.push({ pathname: '/customer/edit', params: { id } })}
@@ -102,18 +103,22 @@ export default function CustomerScreen() {
       />
       <View style={[styles.actions, { paddingBottom: bottom + 16 }]}>
         {balance > 0 && (
-          <Button
-            title="Record payment"
-            onPress={() =>
-              router.push({ pathname: '/credit/[id]', params: { id, type: 'payment' } })
-            }
-          />
+          <View style={styles.fill}>
+            <Button
+              title="Record payment"
+              onPress={() =>
+                router.push({ pathname: '/credit/[id]', params: { id, type: 'payment' } })
+              }
+            />
+          </View>
         )}
-        <Button
-          outline
-          title="Add utang"
-          onPress={() => router.push({ pathname: '/credit/[id]', params: { id, type: 'utang' } })}
-        />
+        <View style={balance <= 0 && styles.fill}>
+          <Button
+            look="outline"
+            title="Add utang"
+            onPress={() => router.push({ pathname: '/credit/[id]', params: { id, type: 'utang' } })}
+          />
+        </View>
       </View>
     </View>
   );
@@ -136,5 +141,12 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
   },
   empty: { padding: 32, textAlign: 'center' },
-  actions: { paddingHorizontal: 20, paddingTop: 12, gap: 10 },
+  actions: {
+    flexDirection: 'row',
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    gap: 10,
+    borderTopWidth: 1,
+    borderColor: colors.divider,
+  },
 });

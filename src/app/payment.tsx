@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useCart } from '@/cart';
-import { Button, Choices, colors, Field, FormScreen, HeaderAmount, Text } from '@/components/ui';
+import { Amount, Button, Choices, colors, Field, FormScreen, HeaderAmount, Text } from '@/components/ui';
 import { cartTotal, recordSale } from '@/db/sales';
 import { centavosToText, formatPesos, parsePesos } from '@/money';
 
@@ -34,7 +34,7 @@ export default function PaymentScreen() {
       return;
     }
     recordSale(db, lines, null);
-    cart.clear();
+    cart.clear(change > 0 ? `Sale saved. Change: ${formatPesos(change)}` : 'Sale saved.');
     router.dismissTo('/');
   }
 
@@ -54,11 +54,18 @@ export default function PaymentScreen() {
           label={`Total for ${pieces} ${pieces === 1 ? 'item' : 'items'}`}
           amount={formatPesos(total)}
         />
+      }
+      footer={
+        <>
+          <Button title="Finish cash sale" onPress={finish} />
+          <Button look="outline" title="Put on utang" onPress={() => router.push('/charge')} />
+        </>
       }>
       <Text accessibilityRole="header" weight="bold" size={18}>
         Cash received
       </Text>
       <Choices
+        large
         value={received}
         onChange={choose}
         options={[
@@ -67,7 +74,7 @@ export default function PaymentScreen() {
         ]}
       />
       <Field
-        label="Amount (₱)"
+        label="Or type the amount (₱)"
         value={received}
         onChangeText={choose}
         error={error}
@@ -77,12 +84,8 @@ export default function PaymentScreen() {
         <Text weight="medium" size={18} style={styles.fill}>
           {change < 0 ? 'Still needed' : 'Change'}
         </Text>
-        <Text weight="bold" size={36}>
-          {formatPesos(Math.abs(change))}
-        </Text>
+        <Amount size={40}>{formatPesos(Math.abs(change))}</Amount>
       </View>
-      <Button title="Finish cash sale" onPress={finish} />
-      <Button outline title="Put on utang" onPress={() => router.push('/charge')} />
     </FormScreen>
   );
 }

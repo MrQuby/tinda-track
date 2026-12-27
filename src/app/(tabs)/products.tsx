@@ -65,12 +65,12 @@ function ProductRow({ product }: { product: Product }) {
         accessibilityHint="Edits this product"
         onPress={() => router.push(`/product/${id}`)}
         style={styles.details}>
-        <Sachet id={id} name={name} size={40} photo={photoUri(product.photo)} />
+        <Sachet id={id} name={name} size={48} photo={photoUri(product.photo)} />
         <View style={styles.fill}>
           <Text weight="bold" size={17}>
             {name}
           </Text>
-          <Text size={15}>{formatPesos(product.piece_price_centavos)} per piece</Text>
+          <Text weight="medium">{formatPesos(product.piece_price_centavos)} per piece</Text>
           <Text size={15} color={colors.muted}>
             {formatStock(stock, product.pieces_per_pack)}
           </Text>
@@ -82,7 +82,7 @@ function ProductRow({ product }: { product: Product }) {
         </View>
       </Pressable>
       <Button
-        outline
+        look="outline"
         title="Stock"
         label={`Update stock of ${name}`}
         onPress={() => router.push(`/stock/${id}`)}

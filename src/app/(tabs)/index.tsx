@@ -1,10 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useCart } from '@/cart';
-import { Button, colors, Header, Sachet, SearchBar, Text } from '@/components/ui';
+import { Button, colors, Header, Sachet, SearchBar, Tap, Text } from '@/components/ui';
 import { listProducts, type Product } from '@/db/products';
 import { cartTotal, type CartLine } from '@/db/sales';
 import { formatPesos } from '@/money';
@@ -18,7 +18,15 @@ export default function SellScreen() {
   useFocusEffect(useCallback(() => setProducts(listProducts(db, search)), [db, search]));
 
   const { lines } = cart;
+  const pieces = lines.reduce((sum, line) => sum + line.pieces, 0);
   const counts = new Map(lines.map((line) => [line.product.id, line.pieces]));
+
+  function confirmClear() {
+    Alert.alert('Clear this sale?', 'All the items will be removed from it.', [
+      { text: 'Keep sale', style: 'cancel' },
+      { text: 'Clear sale', style: 'destructive', onPress: () => cart.clear() },
+    ]);
+  }
 
   return (
     <View style={styles.screen}>
@@ -28,6 +36,7 @@ export default function SellScreen() {
       <FlatList
         data={products}
         numColumns={3}
+        columnWrapperStyle={styles.shelf}
         keyExtractor={(product) => String(product.id)}
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => (
@@ -52,11 +61,28 @@ export default function SellScreen() {
       />
       <View style={styles.cart}>
         {lines.length === 0 ? (
-          <Text color={colors.muted} style={styles.center}>
-            Tap a product to start a sale.
-          </Text>
+          <View accessibilityLiveRegion="polite" style={styles.idle}>
+            {cart.message && (
+              <Text weight="bold" size={20} style={styles.center}>
+                {cart.message}
+              </Text>
+            )}
+            <Text color={colors.muted} style={styles.center}>
+              Tap a product to start a {cart.message ? 'new ' : ''}sale.
+            </Text>
+          </View>
         ) : (
           <>
+            <View style={styles.line}>
+              <Text weight="bold" size={18} style={styles.fill}>
+                This sale, {pieces} {pieces === 1 ? 'item' : 'items'}
+              </Text>
+              <Tap accessibilityLabel="Clear sale" onPress={confirmClear} style={styles.clear}>
+                <Text weight="medium" color={colors.teal}>
+                  Clear
+                </Text>
+              </Tap>
+            </View>
             <ScrollView style={styles.lines} keyboardShouldPersistTaps="handled">
               {lines.map((line) => (
                 <Line key={line.product.id} line={line} onChange={cart.change} />
@@ -78,10 +104,9 @@ function Tile({ product, count, onPress }: { product: Product; count?: number; o
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Add ${product.name}, ${price}${count ? `, ${count} in this sale` : ''}`}
+      accessibilityLabel={`Add ${product.name}, ${price}${product.stock <= 0 ? ', out of stock' : ''}${count ? `, ${count} in this sale` : ''}`}
       onPress={onPress}
       style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>
-      <View style={styles.wire} />
       <View style={styles.clip} />
       <Sachet
         id={product.id}
@@ -92,9 +117,14 @@ function Tile({ product, count, onPress }: { product: Product; count?: number; o
       <Text size={14} color={colors.white} numberOfLines={2} style={styles.center}>
         {product.name}
       </Text>
-      <Text weight="bold" color={colors.white}>
+      <Text weight="bold" size={18} color={colors.white}>
         {price}
       </Text>
+      {product.stock <= 0 && (
+        <Text weight="bold" size={13} color={colors.warningText} style={styles.out}>
+          Out of stock
+        </Text>
+      )}
       {count !== undefined && (
         <View style={styles.badge}>
           <Text weight="bold" size={15}>
@@ -149,8 +179,8 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { textAlign: 'center' },
   pressed: { opacity: 0.7 },
+  shelf: { borderTopWidth: 3, borderColor: colors.wood },
   tile: { width: '33.333%', alignItems: 'center', gap: 4, paddingBottom: 18, paddingHorizontal: 4 },
-  wire: { position: 'absolute', top: 0, left: 0, right: 0, height: 3, backgroundColor: colors.wood },
   clip: {
     width: 8,
     height: 16,
@@ -171,9 +201,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.yellow,
   },
+  out: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+    backgroundColor: colors.warning,
+  },
   empty: { padding: 32, gap: 16 },
+  idle: { paddingVertical: 10, gap: 4 },
+  clear: { minHeight: 48, paddingLeft: 24, justifyContent: 'center' },
   cart: { padding: 16, gap: 8, backgroundColor: colors.white },
-  lines: { maxHeight: 184, flexGrow: 0 },
+  lines: { maxHeight: 116, flexGrow: 0 },
   line: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
   step: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   count: { minWidth: 26, textAlign: 'center' },

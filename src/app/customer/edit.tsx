@@ -35,8 +35,16 @@ export default function EditCustomerScreen() {
   }
 
   return (
-    <FormScreen title={customer ? 'Edit customer' : 'Add customer'}>
-      <Field label="Name" value={name} onChangeText={setName} error={errors.name} />
+    <FormScreen
+      title={customer ? 'Edit customer' : 'Add customer'}
+      footer={<Button title="Save customer" onPress={save} />}>
+      <Field
+        label="Name"
+        value={name}
+        onChangeText={setName}
+        error={errors.name}
+        autoFocus={!customer}
+      />
       <Field
         label="Phone number (optional)"
         value={contact}
@@ -50,7 +58,6 @@ export default function EditCustomerScreen() {
         error={errors.limit}
         keyboardType="decimal-pad"
       />
-      <Button title="Save customer" onPress={save} />
     </FormScreen>
   );
 }

@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, colors, Field, FormScreen, Sachet, Text } from '@/components/ui';
-import { getProduct, isBarcodeTaken, saveProduct } from '@/db/products';
-import { centavosToText, parseCount, parsePesos } from '@/money';
+import { correctCount, getProduct, isBarcodeTaken, pieceProfit, saveProduct } from '@/db/products';
+import { centavosToText, formatPesos, parseCount, parsePesos } from '@/money';
 import { deletePhoto, keepPhoto, photoUri, pickPhoto } from '@/photos';
 
 const PESO_ERROR = 'Enter an amount in pesos, like 12.50.';
@@ -24,6 +24,7 @@ export default function ProductScreen() {
   const [price, setPrice] = useState(product ? centavosToText(product.piece_price_centavos) : '');
   const [perPack, setPerPack] = useState(String(product?.pieces_per_pack ?? 1));
   const [low, setLow] = useState(String(product?.low_stock_pieces ?? 0));
+  const [stock, setStock] = useState('');
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
 
   if (id !== null && !product) {
@@ -33,6 +34,14 @@ export default function ProductScreen() {
       </FormScreen>
     );
   }
+
+  const packCost = parsePesos(cost);
+  const piecePrice = parsePesos(price);
+  const piecesPerPack = parseCount(perPack);
+  const profit =
+    packCost !== null && piecePrice !== null && piecesPerPack
+      ? pieceProfit(packCost, piecePrice, piecesPerPack)
+      : null;
 
   async function choosePhoto(from: 'camera' | 'library') {
     try {
@@ -47,9 +56,7 @@ export default function ProductScreen() {
   function save() {
     const code = barcode.trim() || null;
     const taken = code !== null && isBarcodeTaken(db, code, id);
-    const packCost = parsePesos(cost);
-    const piecePrice = parsePesos(price);
-    const piecesPerPack = parseCount(perPack);
+    const stockNow = parseCount(stock || '0');
     const lowStock = parseCount(low);
     setErrors({
       name: name.trim() ? undefined : 'Enter a product name.',
@@ -58,6 +65,7 @@ export default function ProductScreen() {
       price: piecePrice === null ? PESO_ERROR : undefined,
       perPack: piecesPerPack ? undefined : 'Enter a whole number, 1 or more.',
       low: lowStock === null ? 'Enter a whole number, 0 or more.' : undefined,
+      stock: stockNow === null ? 'Enter a whole number, 0 or more.' : undefined,
     });
     if (
       !name.trim() ||
@@ -65,7 +73,8 @@ export default function ProductScreen() {
       packCost === null ||
       piecePrice === null ||
       !piecesPerPack ||
-      lowStock === null
+      lowStock === null ||
+      stockNow === null
     ) {
       return;
     }
@@ -78,7 +87,7 @@ export default function ProductScreen() {
         return;
       }
     }
-    saveProduct(db, id, {
+    const savedId = saveProduct(db, id, {
       name: name.trim(),
       barcode: code,
       pack_cost_centavos: packCost,
@@ -87,18 +96,21 @@ export default function ProductScreen() {
       low_stock_pieces: lowStock,
       photo: photoName,
     });
+    if (id === null) correctCount(db, savedId, stockNow);
     if (oldPhoto && oldPhoto !== photoName) deletePhoto(oldPhoto);
     router.back();
   }
 
   return (
-    <FormScreen title={product ? 'Edit product' : 'Add product'}>
+    <FormScreen
+      title={product ? 'Edit product' : 'Add product'}
+      footer={<Button title="Save product" onPress={save} />}>
       <View style={styles.photo}>
         <Sachet id={id ?? 0} name={name} size={112} photo={photo} />
         <View style={styles.photoButtons}>
-          <Button outline title="Take photo" onPress={() => choosePhoto('camera')} />
-          <Button outline title="Choose photo" onPress={() => choosePhoto('library')} />
-          {photo && <Button outline title="Remove photo" onPress={() => setPhoto(null)} />}
+          <Button look="outline" title="Take photo" onPress={() => choosePhoto('camera')} />
+          <Button look="outline" title="Choose photo" onPress={() => choosePhoto('library')} />
+          {photo && <Button look="outline" title="Remove photo" onPress={() => setPhoto(null)} />}
         </View>
       </View>
       {errors.photo && (
@@ -136,6 +148,20 @@ export default function ProductScreen() {
         error={errors.price}
         keyboardType="decimal-pad"
       />
+      {profit !== null && (
+        <Text weight="medium" color={profit < 0 ? colors.red : colors.teal}>
+          {profit < 0 ? 'You lose' : 'You earn'} {formatPesos(Math.abs(profit))} on each piece.
+        </Text>
+      )}
+      {id === null && (
+        <Field
+          label="Pieces you have now (optional)"
+          value={stock}
+          onChangeText={setStock}
+          error={errors.stock}
+          keyboardType="number-pad"
+        />
+      )}
       <Field
         label="Low stock alert at (pieces)"
         value={low}
@@ -143,7 +169,6 @@ export default function ProductScreen() {
         error={errors.low}
         keyboardType="number-pad"
       />
-      <Button title="Save product" onPress={save} />
     </FormScreen>
   );
 }

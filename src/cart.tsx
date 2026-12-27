@@ -9,17 +9,27 @@ type Pieces = Record<number, number>;
 type Cart = {
   pieces: Pieces;
   change: (productId: number, pieces: number) => void;
-  clear: () => void;
+  /** Empties the sale. The message shows on Sell until the next sale starts. */
+  clear: (message?: string) => void;
+  message?: string;
 };
 
 const CartContext = createContext<Cart | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [pieces, setPieces] = useState<Pieces>({});
+  const [message, setMessage] = useState<string>();
   const cart: Cart = {
     pieces,
-    change: (id, change) => setPieces((now) => ({ ...now, [id]: (now[id] ?? 0) + change })),
-    clear: () => setPieces({}),
+    message,
+    change: (id, change) => {
+      setPieces((now) => ({ ...now, [id]: (now[id] ?? 0) + change }));
+      setMessage(undefined);
+    },
+    clear: (text) => {
+      setPieces({});
+      setMessage(text);
+    },
   };
   return <CartContext value={cart}>{children}</CartContext>;
 }

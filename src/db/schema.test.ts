@@ -20,6 +20,7 @@ import {
   getProductByBarcode,
   isBarcodeTaken,
   listProducts,
+  pieceProfit,
   restock,
   saveProduct,
 } from './products.ts';
@@ -81,6 +82,18 @@ test('an app from before photos keeps its products and can add photos', () => {
   assert.equal(getProduct(db, 1)?.photo, null);
   saveProduct(db, 1, { ...kopiko, photo: 'product-1.jpg' });
   assert.equal(getProduct(db, 1)?.photo, 'product-1.jpg');
+});
+
+test('a saved product returns its id, so its first stock can be added', () => {
+  const id = saveProduct(db, null, { ...kopiko, barcode: null });
+  correctCount(db, id, 30);
+  assert.equal(getProduct(db, id)?.stock, 30);
+  assert.equal(saveProduct(db, id, { ...kopiko, barcode: null }), id);
+});
+
+test('profit per piece splits the pack cost', () => {
+  assert.equal(pieceProfit(9800, 1200, 10), 220);
+  assert.equal(pieceProfit(10000, 800, 12), -33);
 });
 
 test('restocks add up and a corrected count replaces the total', () => {

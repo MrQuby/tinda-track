@@ -6,7 +6,7 @@ import { checkLimit, dueOptions } from '@/components/credit';
 import { Button, Choices, Field, FormScreen, HeaderAmount, Text } from '@/components/ui';
 import { getCustomer, recordPayment } from '@/db/customers';
 import { addUtang } from '@/db/sales';
-import { formatPesos, parsePesos } from '@/money';
+import { centavosToText, formatPesos, parsePesos } from '@/money';
 
 /** Records a payment, or an utang that didn't come from a sale. */
 export default function CreditScreen() {
@@ -45,21 +45,29 @@ export default function CreditScreen() {
   return (
     <FormScreen
       title={title}
-      header={<HeaderAmount label={`${name} owes`} amount={formatPesos(balance)} />}>
+      header={<HeaderAmount label={`${name} owes`} amount={formatPesos(balance)} />}
+      footer={<Button title={isPayment ? 'Save payment' : 'Save utang'} onPress={save} />}>
       <Field
         label="Amount (₱)"
         value={amount}
         onChangeText={setAmount}
         error={error}
         keyboardType="decimal-pad"
+        autoFocus
       />
+      {isPayment && balance > 0 && (
+        <Choices
+          options={[{ label: `Pay all, ${formatPesos(balance)}`, value: centavosToText(balance) }]}
+          value={amount}
+          onChange={setAmount}
+        />
+      )}
       {!isPayment && (
         <>
           <Text weight="medium">When is it due?</Text>
           <Choices options={dueOptions} value={dueInDays} onChange={setDueInDays} />
         </>
       )}
-      <Button title={isPayment ? 'Save payment' : 'Save utang'} onPress={save} />
     </FormScreen>
   );
 }
