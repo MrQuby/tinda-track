@@ -45,6 +45,7 @@ export function isBarcodeTaken(db: SQLiteDatabase, barcode: string, exceptId: nu
   );
 }
 
+/** Adds or updates a product and returns its id. */
 export function saveProduct(db: SQLiteDatabase, id: number | null, input: ProductInput) {
   const values = [
     input.name,
@@ -56,21 +57,26 @@ export function saveProduct(db: SQLiteDatabase, id: number | null, input: Produc
     input.photo,
   ];
   if (id === null) {
-    db.runSync(
+    return db.runSync(
       `INSERT INTO products
          (name, barcode, pack_cost_centavos, piece_price_centavos, pieces_per_pack, low_stock_pieces,
           photo)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       values
-    );
-  } else {
-    db.runSync(
-      `UPDATE products SET name = ?, barcode = ?, pack_cost_centavos = ?,
-         piece_price_centavos = ?, pieces_per_pack = ?, low_stock_pieces = ?, photo = ?
-       WHERE id = ?`,
-      [...values, id]
-    );
+    ).lastInsertRowId;
   }
+  db.runSync(
+    `UPDATE products SET name = ?, barcode = ?, pack_cost_centavos = ?,
+       piece_price_centavos = ?, pieces_per_pack = ?, low_stock_pieces = ?, photo = ?
+     WHERE id = ?`,
+    [...values, id]
+  );
+  return id;
+}
+
+/** What one piece earns, in centavos. Negative means it sells at a loss. */
+export function pieceProfit(packCost: number, piecePrice: number, piecesPerPack: number) {
+  return Math.round(piecePrice - packCost / piecesPerPack);
 }
 
 export function restock(db: SQLiteDatabase, productId: number, pieces: number) {

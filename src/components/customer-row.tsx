@@ -5,7 +5,9 @@ import { formatDay } from '@/dates';
 import type { Customer } from '@/db/customers';
 import { formatPesos } from '@/money';
 
-export function CustomerRow({ customer, onPress }: { customer: Customer; onPress: () => void }) {
+type Props = { customer: Customer; onPress: () => void; selected?: boolean };
+
+export function CustomerRow({ customer, onPress, selected }: Props) {
   const { name, balance, due_date: due, overdue } = customer;
   const status =
     balance === 0
@@ -14,7 +16,10 @@ export function CustomerRow({ customer, onPress }: { customer: Customer; onPress
         ? `${overdue ? 'Overdue since' : 'Due'} ${formatDay(due)}`
         : 'No due date';
   return (
-    <Tap onPress={onPress} style={styles.row}>
+    <Tap
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.row, selected && styles.selected]}>
       <View style={styles.fill}>
         <Text weight="bold" size={18}>
           {name}
@@ -39,5 +44,14 @@ const styles = StyleSheet.create({
     minHeight: 78,
     borderBottomWidth: 1,
     borderColor: colors.divider,
+  },
+  selected: {
+    marginHorizontal: -12,
+    paddingHorizontal: 10,
+    borderWidth: 2,
+    borderBottomWidth: 2,
+    borderRadius: 12,
+    borderColor: colors.teal,
+    backgroundColor: colors.pale,
   },
 });

@@ -6,9 +6,10 @@ import { KeyboardAvoidingView, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCart } from '@/cart';
-import { Button, colors, Field, Header, Text } from '@/components/ui';
+import { Amount, Button, colors, Field, Header, Sachet, Text } from '@/components/ui';
 import { formatStock, getProductByBarcode, type Product } from '@/db/products';
 import { formatPesos } from '@/money';
+import { photoUri } from '@/photos';
 
 export default function ScanScreen() {
   const db = useSQLiteContext();
@@ -71,11 +72,17 @@ export default function ScanScreen() {
               keyboardType="number-pad"
               returnKeyType="done"
             />
-            <Button outline title="Check price" onPress={checkTyped} />
+            <Button look="outline" title="Check price" onPress={checkTyped} />
           </>
         ) : product ? (
           <>
             <View accessible accessibilityLiveRegion="polite" style={styles.row}>
+              <Sachet
+                id={product.id}
+                name={product.name}
+                size={64}
+                photo={photoUri(product.photo)}
+              />
               <View style={styles.fill}>
                 <Text weight="bold" size={20}>
                   {product.name}
@@ -85,9 +92,7 @@ export default function ScanScreen() {
                 </Text>
               </View>
               <View style={styles.price}>
-                <Text weight="bold" size={48}>
-                  {formatPesos(product.piece_price_centavos)}
-                </Text>
+                <Amount size={48}>{formatPesos(product.piece_price_centavos)}</Amount>
                 <Text color={colors.muted}>per piece</Text>
               </View>
             </View>
@@ -114,7 +119,7 @@ export default function ScanScreen() {
         )}
         {code && (
           <Button
-            outline
+            look="outline"
             title="Check another"
             onPress={() => {
               setTyped('');

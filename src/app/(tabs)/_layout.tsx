@@ -12,7 +12,9 @@ export default function TabLayout() {
         tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: colors.teal,
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { height: 62 + bottom },
+        tabBarActiveBackgroundColor: colors.pale,
+        tabBarItemStyle: { margin: 4, borderRadius: 12, overflow: 'hidden' },
+        tabBarStyle: { height: 68 + bottom },
         tabBarLabelStyle: { fontFamily: 'Rubik_500Medium', fontSize: 13, lineHeight: 18 },
       }}>
       <Tabs.Screen

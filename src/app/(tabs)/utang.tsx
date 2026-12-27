@@ -16,13 +16,16 @@ export default function UtangScreen() {
   const owing = customers.filter((customer) => customer.balance > 0);
   const total = owing.reduce((sum, customer) => sum + customer.balance, 0);
 
+  const overdue = owing.filter((customer) => customer.overdue).length;
+  const summary = owing.length === 1 ? '1 owes you' : `${owing.length} owe you`;
+
   return (
     <View style={styles.screen}>
       <Header
         title="Utang"
         right={<Button title="Add customer" onPress={() => router.push('/customer/edit')} />}>
         <HeaderAmount
-          label={owing.length === 1 ? '1 customer owes you' : `${owing.length} customers owe you`}
+          label={overdue ? `${summary}, ${overdue} overdue` : summary}
           amount={formatPesos(total)}
         />
       </Header>

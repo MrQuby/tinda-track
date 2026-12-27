@@ -4,6 +4,7 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useRef, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
+  Platform,
   Pressable,
   Text as NativeText,
   ScrollView,
@@ -43,6 +44,21 @@ export function Text({ weight = 'regular', size = 16, color = colors.ink, style,
   );
 }
 
+// Rubik has no peso sign, so large amounts draw it smaller in the phone's own font.
+const pesoFont = Platform.select({ android: 'sans-serif', default: 'System' });
+
+/** A large amount of money, like "₱67". */
+export function Amount({ children, size, color = colors.ink }: { children: string; size: number; color?: string }) {
+  const [sign, digits] = children.split('₱');
+  return (
+    <Text weight="bold" size={size} color={color} accessibilityLabel={children}>
+      {sign}
+      <NativeText style={{ fontFamily: pesoFont, fontWeight: '700', fontSize: size * 0.65 }}>₱</NativeText>
+      {digits}
+    </Text>
+  );
+}
+
 const icons = {
   sell: { ios: 'storefront', android: 'storefront', web: 'storefront' },
   products: { ios: 'shippingbox', android: 'inventory_2', web: 'inventory_2' },
@@ -50,6 +66,8 @@ const icons = {
   reports: { ios: 'chart.bar', android: 'bar_chart', web: 'bar_chart' },
   scan: { ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' },
   back: { ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' },
+  search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
+  clear: { ios: 'xmark', android: 'close', web: 'close' },
 } satisfies Record<string, SymbolViewProps['name']>;
 
 type IconProps = { name: keyof typeof icons; color?: SymbolViewProps['tintColor'] };
@@ -75,19 +93,26 @@ export function Tap({ onPress, ...props }: Omit<PressableProps, 'onPress'> & { o
   );
 }
 
-type ButtonProps = { title: string; onPress: () => void; outline?: boolean; label?: string };
+type ButtonProps = {
+  title: string;
+  onPress: () => void;
+  /** Yellow is for the one main step on a screen. */
+  look?: 'yellow' | 'outline' | 'dark';
+  label?: string;
+};
 
-export function Button({ title, onPress, outline, label }: ButtonProps) {
+export function Button({ title, onPress, look = 'yellow', label }: ButtonProps) {
   return (
     <Tap
       accessibilityLabel={label ?? title}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        outline && styles.buttonOutline,
+        look === 'outline' && styles.buttonOutline,
+        look === 'dark' && styles.buttonDark,
         pressed && styles.pressed,
       ]}>
-      <Text weight="bold" size={17} color={outline ? colors.teal : colors.ink}>
+      <Text weight="bold" size={17} color={{ yellow: colors.ink, outline: colors.teal, dark: colors.white }[look]}>
         {title}
       </Text>
     </Tap>
@@ -126,9 +151,9 @@ export function HeaderAmount({ label, amount }: { label: string; amount: string 
       <Text size={17} color={colors.white} style={styles.fill}>
         {label}
       </Text>
-      <Text weight="bold" size={40} color={colors.white}>
+      <Amount size={44} color={colors.white}>
         {amount}
-      </Text>
+      </Amount>
     </View>
   );
 }
@@ -137,15 +162,27 @@ export function HeaderAmount({ label, amount }: { label: string; amount: string 
 export function SearchBar({ value, onChangeText }: { value: string; onChangeText: (text: string) => void }) {
   return (
     <View style={styles.search}>
-      <TextInput
-        accessibilityLabel="Search products"
-        placeholder="Name or barcode"
-        placeholderTextColor={colors.muted}
-        value={value}
-        onChangeText={onChangeText}
-        autoCorrect={false}
-        style={[styles.input, styles.fill, styles.searchInput]}
-      />
+      <View style={styles.searchBox}>
+        <Icon name="search" color={colors.muted} />
+        <TextInput
+          accessibilityLabel="Search products"
+          placeholder="Name or barcode"
+          placeholderTextColor={colors.muted}
+          value={value}
+          onChangeText={onChangeText}
+          autoCorrect={false}
+          style={styles.searchInput}
+        />
+        {value !== '' && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+            onPress={() => onChangeText('')}
+            style={styles.clear}>
+            <Icon name="clear" color={colors.muted} />
+          </Pressable>
+        )}
+      </View>
       <Tap accessibilityLabel="Check a price" onPress={() => router.push('/scan')} style={styles.scan}>
         <Icon name="scan" />
       </Tap>
@@ -153,7 +190,15 @@ export function SearchBar({ value, onChangeText }: { value: string; onChangeText
   );
 }
 
-export function FormScreen({ title, header, children }: { title: string; header?: ReactNode; children: ReactNode }) {
+type FormScreenProps = {
+  title: string;
+  header?: ReactNode;
+  /** Stays on screen below the form, above the keyboard. */
+  footer?: ReactNode;
+  children: ReactNode;
+};
+
+export function FormScreen({ title, header, footer, children }: FormScreenProps) {
   const { bottom } = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
@@ -162,9 +207,11 @@ export function FormScreen({ title, header, children }: { title: string; header?
       </Header>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.form, { paddingBottom: bottom + 24 }]}>
+        style={styles.fill}
+        contentContainerStyle={[styles.form, { paddingBottom: footer ? 24 : bottom + 24 }]}>
         {children}
       </ScrollView>
+      {footer && <View style={[styles.footer, { paddingBottom: bottom + 14 }]}>{footer}</View>}
     </KeyboardAvoidingView>
   );
 }
@@ -193,10 +240,12 @@ export function Field({ label, error, ...props }: FieldProps) {
 }
 
 /** A row of choices where one is selected. */
-export function Choices<T>({ options, value, onChange }: {
+export function Choices<T>({ options, value, onChange, large }: {
   options: { label: string; value: T }[];
   value: T;
   onChange: (value: T) => void;
+  /** Two big buttons per row. */
+  large?: boolean;
 }) {
   return (
     <View style={styles.choices}>
@@ -208,8 +257,8 @@ export function Choices<T>({ options, value, onChange }: {
             accessibilityRole="button"
             accessibilityState={{ selected }}
             onPress={() => onChange(option.value)}
-            style={[styles.choice, selected && styles.choiceSelected]}>
-            <Text weight="bold" color={selected ? colors.white : colors.teal}>
+            style={[styles.choice, large && styles.choiceLarge, selected && styles.choiceSelected]}>
+            <Text weight="bold" size={large ? 20 : 16} color={selected ? colors.white : colors.teal}>
               {option.label}
             </Text>
           </Pressable>
@@ -250,7 +299,25 @@ const styles = StyleSheet.create({
   back: { width: 48, height: 48, marginLeft: -14, alignItems: 'center', justifyContent: 'center' },
   amount: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   search: { flexDirection: 'row', gap: 10 },
-  searchInput: { borderWidth: 0 },
+  searchBox: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 50,
+    paddingLeft: 14,
+    borderRadius: 12,
+    backgroundColor: colors.white,
+  },
+  searchInput: {
+    flex: 1,
+    minWidth: 0,
+    height: 50,
+    fontFamily: fonts.regular,
+    fontSize: 17,
+    color: colors.ink,
+  },
+  clear: { width: 48, height: 50, alignItems: 'center', justifyContent: 'center' },
   scan: {
     width: 50,
     height: 50,
@@ -260,6 +327,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.tealDark,
   },
   form: { padding: 20, gap: 16 },
+  footer: {
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    gap: 10,
+    borderTopWidth: 1,
+    borderColor: colors.divider,
+    backgroundColor: colors.white,
+  },
   field: { gap: 6 },
   input: {
     minHeight: 50,
@@ -285,17 +360,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buttonOutline: { backgroundColor: colors.white, borderColor: colors.teal },
+  buttonDark: { backgroundColor: colors.tealDark, borderColor: colors.tealDark },
   pressed: { opacity: 0.7 },
-  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   choice: {
+    flexGrow: 1,
     minHeight: 48,
-    paddingHorizontal: 16,
+    paddingHorizontal: 6,
     borderRadius: 12,
     borderWidth: 2,
     borderColor: colors.teal,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  choiceLarge: { flexBasis: '45%', minHeight: 62 },
   choiceSelected: { backgroundColor: colors.teal },
   sachet: {
     borderRadius: 4,

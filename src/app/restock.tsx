@@ -46,7 +46,11 @@ export default function RestockScreen() {
   return (
     <FormScreen
       title="Restock list"
-      header={<HeaderAmount label="Total to buy" amount={formatPesos(total)} />}>
+      header={<HeaderAmount label="Total to buy" amount={formatPesos(total)} />}
+      footer={
+        items.some((item) => item.packs > 0) &&
+        !badBudget && <Button title="Mark as bought" onPress={confirm} />
+      }>
       <Text>Enough for the next 7 days, based on what you sold in the last 14 days.</Text>
       <Field
         label="My budget (₱, optional)"
@@ -71,10 +75,10 @@ export default function RestockScreen() {
               <Text weight="bold" size={17}>
                 {product.name}
               </Text>
-              <Text weight="medium" size={15} color={colors.red}>
+              <Text size={15} color={colors.muted}>
                 {reason(item)}
               </Text>
-              <Text size={15}>
+              <Text weight="medium">
                 {packs > 0 ? `Buy ${packText(packs, product.pieces_per_pack)}` : 'Not in your budget'}
               </Text>
               {packs < wanted && (
@@ -89,9 +93,6 @@ export default function RestockScreen() {
           </View>
         );
       })}
-      {items.some((item) => item.packs > 0) && !badBudget && (
-        <Button title="Mark as bought" onPress={confirm} />
-      )}
     </FormScreen>
   );
 }

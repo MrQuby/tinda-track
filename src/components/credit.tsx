@@ -4,7 +4,7 @@ import type { Customer } from '@/db/customers';
 import { formatPesos } from '@/money';
 
 export const dueOptions = [
-  { label: 'No due date', value: null },
+  { label: 'None', value: null },
   { label: '7 days', value: 7 },
   { label: '15 days', value: 15 },
   { label: '30 days', value: 30 },
